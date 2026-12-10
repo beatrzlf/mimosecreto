@@ -241,3 +241,9 @@ h1, h2, .logo { color: var(--chocolate); }
   .logo { font-size: 1.25rem; }
   .btn-pequeno { white-space: nowrap; }
 }
+
+/* botão grande de sortear (sorteio manual) */
+.sortear-grande { text-align: center; margin-top: 1.4rem; padding-top: 1.4rem; border-top: 2.5px dotted var(--caramelo-claro); }
+.btn-gigante { font-size: 1.45rem; padding: 1.1rem 2.6rem; width: 100%; max-width: 440px; box-shadow: 0 6px 0 var(--terracota-escuro); }
+.btn-gigante:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--terracota-escuro); }
+.sortear-grande .dica { margin-top: .7rem; }

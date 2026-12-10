@@ -166,8 +166,12 @@ function camposEvento(e = {}) {
       <div class="campo"><label for="f-categoria">Categoria dos presentes <span class="dica">(opcional)</span></label>
         <input id="f-categoria" maxlength="200" placeholder="Livros, algo feito à mão…" value="${esc(e.categoria)}"></div>
     </div>
+    <div class="campo">
+      <label class="check"><input type="checkbox" id="f-auto" ${e.sorteio_automatico === false ? "" : "checked"}> Fazer o sorteio automaticamente na data e no horário marcados</label>
+      <p class="dica" id="dica-auto" style="margin:.3rem 0 0 1.9rem">${e.sorteio_automatico === false ? DICA_MANUAL : DICA_AUTO}</p>
+    </div>
     <div class="grade">
-      <div class="campo"><label for="f-sorteio">Data do sorteio <span class="dica">(acontece sozinho)</span></label>
+      <div class="campo"><label for="f-sorteio">Data do sorteio <span class="dica" id="dica-data">${e.sorteio_automatico === false ? "(prevista, opcional)" : "(acontece sozinho)"}</span></label>
         <input id="f-sorteio" type="text" inputmode="numeric" data-mascara="data" maxlength="10" placeholder="dd/mm/aaaa" value="${e.data_sorteio ? dataBR(e.data_sorteio) : ""}"></div>
       <div class="campo"><label for="f-hora">Horário do sorteio <span class="dica">(horário de Brasília)</span></label>
         <input id="f-hora" type="text" inputmode="numeric" data-mascara="hora" maxlength="5" placeholder="hh:mm (ex.: 20:00)" value="${esc(e.hora_sorteio)}"></div>
@@ -206,7 +210,24 @@ document.addEventListener("input", (ev) => {
     : [n.slice(0, 2), n.slice(2, 4)].filter(Boolean).join(":");
 });
 
-const lerEvento = () => ({
+const DICA_AUTO = "Na data e horário escolhidos o sorteio acontece sozinho.";
+const DICA_MANUAL = "O sorteio só acontece quando você apertar o botão \"Sortear\" no painel do evento.";
+document.addEventListener("change", (ev) => {
+  if (ev.target.id !== "f-auto") return;
+  const auto = ev.target.checked;
+  $("#dica-auto").textContent = auto ? DICA_AUTO : DICA_MANUAL;
+  $("#dica-data").textContent = auto ? "(acontece sozinho)" : "(prevista, opcional)";
+});
+function lerEvento() {
+  const auto = $("#f-auto").checked;
+  if (auto && !$("#f-sorteio").value.trim()) {
+    $("#f-sorteio").focus();
+    throw new Error("Escolha a data do sorteio, ou desmarque o sorteio automático.");
+  }
+  return lerCamposEvento(auto);
+}
+const lerCamposEvento = (auto) => ({
+  p_sorteio_automatico: auto,
   p_nome: $("#f-nome").value,
   p_teto: $("#f-teto").value === "" ? null : Number($("#f-teto").value),
   p_categoria: $("#f-categoria").value,
@@ -299,6 +320,11 @@ async function paginaAdmin(token) {
         <div class="info"><span class="emoji">🎄</span><span><small>Evento</small><b>${dataBR(ev.data_evento)}</b></span></div>
         <div class="info"><span class="emoji">👥</span><span><small>Prontos</small><b>${preenchidos}/${ps.length}</b></span></div>
       </div>
+      ${!ev.sorteado_em && !ev.sorteio_automatico ? `
+      <div class="sortear-grande">
+        <button class="btn btn-gigante" data-sortear ${ps.length < 2 ? "disabled" : ""}>🎲 Sortear agora</button>
+        <p class="dica">${ps.length < 2 ? "Convide pelo menos 2 pessoas para poder sortear." : `${preenchidos} de ${ps.length} pessoas já preencheram os dados.`}</p>
+      </div>` : ""}
     </section>
 
     ${recem ? `<div class="aviso quente">✦ Evento criado! Guarde o link deste painel: é ele que dá acesso à organização.
@@ -362,9 +388,11 @@ async function paginaAdmin(token) {
           <p class="dica" style="margin-top:.6rem">Desfazer apaga o resultado e libera a lista de novo. Avise todo mundo, porque os amigos vão mudar.</p>
           <button class="btn btn-claro" id="btn-desfazer">Desfazer sorteio</button></details>`
       : `
-        <p>${ev.data_sorteio ? `O sorteio acontece sozinho em <b>${quandoSorteio(ev)}</b> (horário de Brasília), quando alguém abrir o site a partir desse momento.` : "Nenhuma data de sorteio definida."} Você também pode sortear agora.</p>
+        <p>${!ev.sorteio_automatico
+          ? `O sorteio é manual: ele só acontece quando você apertar o botão.${ev.data_sorteio ? ` Data prevista: <b>${quandoSorteio(ev)}</b>.` : ""}`
+          : ev.data_sorteio ? `O sorteio acontece sozinho em <b>${quandoSorteio(ev)}</b> (horário de Brasília), quando alguém abrir o site a partir desse momento. Você também pode sortear antes.` : "Nenhuma data de sorteio definida."}</p>
         ${preenchidos < ps.length ? `<div class="aviso quente">${ps.length - preenchidos} pessoa(s) ainda não preencheram os dados. Dá para sortear mesmo assim — elas podem preencher depois.</div>` : ""}
-        <button class="btn btn-salvia" id="btn-sortear" ${ps.length < 2 ? "disabled" : ""}>🎲 Sortear agora</button>`}
+        <button class="btn btn-salvia" data-sortear ${ps.length < 2 ? "disabled" : ""}>🎲 Sortear agora</button>`}
     </section>
 
     <section class="card ${abaAdmin === "detalhes" ? "" : "oculto"}" data-painel="detalhes">
@@ -422,10 +450,10 @@ async function paginaAdmin(token) {
     acao(b, async () => { await rpc("amigo_definir_exclusao", { p_admin_token: token, p_a: a, p_b: bb, p_ativa: false }); recarregar(); });
   }));
 
-  $("#btn-sortear")?.addEventListener("click", (e) => {
+  $$("[data-sortear]").forEach((b) => b.addEventListener("click", (e) => {
     if (!confirm("Fazer o sorteio agora? Depois disso a lista de convidados fecha.")) return;
     acao(e.currentTarget, async () => { await rpc("amigo_sortear", { p_admin_token: token }); toast("Sorteio feito! 🎉"); recarregar(); });
-  });
+  }));
   $("#btn-desfazer")?.addEventListener("click", (e) => {
     if (!confirm("Tem certeza? O resultado atual será apagado.")) return;
     acao(e.currentTarget, async () => { await rpc("amigo_desfazer_sorteio", { p_admin_token: token }); toast("Sorteio desfeito"); recarregar(); });
@@ -478,7 +506,9 @@ async function paginaParticipante(token) {
           <p class="dica">Lembre: teto de ${dinheiro(ev.teto)}${ev.categoria ? ` · categoria ${esc(ev.categoria)}` : ""}. Shhh, é segredo! 🤫</p>
         </div>` : `<p>Você entrou depois do sorteio. Fale com quem organizou.</p>`}
     </section>` : `
-    <div class="aviso">✦ O sorteio ainda não aconteceu${ev.data_sorteio ? ` — será em <b>${quandoSorteio(ev)}</b>` : ""}. Volte neste mesmo link para ver quem você tirou.</div>`}
+    <div class="aviso">✦ O sorteio ainda não aconteceu${ev.sorteio_automatico === false
+      ? ` — quem organiza vai sortear${ev.data_sorteio ? `, previsto para <b>${quandoSorteio(ev)}</b>` : " em breve"}`
+      : ev.data_sorteio ? ` — será em <b>${quandoSorteio(ev)}</b>` : ""}. Volte neste mesmo link para ver quem você tirou.</div>`}
 
     <section class="card">
       <span class="etiqueta">${eu.preenchido ? "seus dados" : "complete seu cadastro"}</span>
