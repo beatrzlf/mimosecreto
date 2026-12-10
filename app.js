@@ -19,6 +19,17 @@ async function rpc(fn, args = {}) {
   return data;
 }
 
+async function enviarConvite(token, participanteId) {
+  const res = await fetch(`${supabaseUrl}/functions/v1/enviar-convite`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+    body: JSON.stringify({ admin_token: token, participante_id: participanteId, site: BASE }),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || "Não foi possível enviar o email agora.");
+  return d;
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -309,6 +320,7 @@ async function paginaAdmin(token) {
   sessionStorage.removeItem("amigo-oculto:recem-criado");
   const linkAdmin = `${BASE}#/admin/${token}`;
   const novo = ps.find((p) => p.id === sessionStorage.getItem("amigo-oculto:enviar"));
+  const pendentes = ps.filter((p) => !p.e_host && !p.convite_enviado_em && !p.preenchido);
   sessionStorage.removeItem("amigo-oculto:enviar");
 
   app.innerHTML = `
@@ -347,14 +359,13 @@ async function paginaAdmin(token) {
         <div class="campo"><label for="c-nome">Nome <span class="dica">(opcional)</span></label><input id="c-nome" maxlength="120" placeholder="Ana"></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
       </form>
-      <p class="dica" style="margin:0">Adicionar só coloca a pessoa na lista. O convite sai quando você clica em <b>Gmail</b>, <b>Email</b> ou <b>WhatsApp</b> ao lado do nome.</p>`}
+      <p class="dica" style="margin:0">Depois de adicionar, clique em <b>✉️ Enviar convite</b> e o email sai na hora, do seu Gmail.</p>`}
       ${novo ? `
       <div class="enviar-convite">
-        <h3>✉️ Agora envie o convite para ${esc(novo.nome || novo.email)}</h3>
-        <p class="dica">Escolha por onde mandar. A mensagem e o link pessoal já vão escritos, é só apertar "Enviar".</p>
+        <h3>✉️ ${esc(novo.nome || novo.email)} entrou na lista! Enviar o convite agora?</h3>
+        <p class="dica">O email sai na hora, do seu Gmail, com o link pessoal dessa pessoa.</p>
         <div class="acoes" style="margin-top:.6rem">
-          <button class="btn" data-gmail="${novo.id}">Enviar pelo Gmail</button>
-          <button class="btn btn-claro" data-email="${novo.id}">Outro app de email</button>
+          <button class="btn" data-enviar="${novo.id}">✉️ Enviar convite por email</button>
           <button class="btn btn-salvia" data-whats="${novo.id}">WhatsApp</button>
           <button class="btn btn-claro" data-convite="${novo.id}">Copiar mensagem</button>
         </div>
@@ -367,16 +378,15 @@ async function paginaAdmin(token) {
             <b>${esc(p.nome || "Convidado(a)")} ${p.e_host ? `<span class="pilula host">organizador(a)</span>` : ""}</b>
             <small>${esc(p.email)}</small>
           </div>
-          <span class="pilula ${p.preenchido ? "ok" : "pendente"}">${p.preenchido ? "✓ preencheu" : "aguardando"}</span>
+          <span class="pilula ${p.preenchido ? "ok" : p.convite_enviado_em ? "enviado" : "pendente"}">${p.preenchido ? "✓ preencheu" : p.convite_enviado_em ? "✉️ convite enviado" : "sem convite"}</span>
           <div class="pessoa-acoes">
-            <button class="btn-texto" data-gmail="${p.id}" title="Abrir o Gmail com o convite pronto">✉️ Gmail</button>
-            <button class="btn-texto" data-email="${p.id}" title="Abrir seu aplicativo de email com o convite pronto">📨 Email</button>
+            ${p.e_host ? "" : `<button class="btn-texto" data-enviar="${p.id}" title="Enviar o convite por email agora">✉️ ${p.convite_enviado_em ? "Reenviar" : "Enviar convite"}</button>`}
             <button class="btn-texto" data-whats="${p.id}" title="Enviar pelo WhatsApp">💬 WhatsApp</button>
             <button class="btn-texto" data-link="${p.id}" title="Copiar link pessoal">🔗 Link</button>
             ${ev.sorteado_em || p.e_host ? "" : `<button class="btn-texto" data-remover="${p.id}" title="Remover">✕</button>`}
           </div>
         </li>`).join("")}</ul>` : `<div class="vazio">${URSO}<p>Ninguém convidado ainda.</p></div>`}
-      ${ps.length ? `<p class="dica" style="margin-top:1rem">"Gmail" abre o Gmail no navegador e "Email" abre o aplicativo de email do computador ou celular, os dois com o convite pronto. Se nada abrir ao clicar em "Email", use o Gmail ou "Link".</p>` : ""}
+      ${pendentes.length > 1 && !ev.sorteado_em ? `<div class="acoes"><button class="btn btn-salvia" id="btn-enviar-todos">✉️ Enviar convite para todos que ainda não receberam (${pendentes.length})</button></div>` : ""}
     </section>
 
     <section class="card ${abaAdmin === "exclusoes" ? "" : "oculto"}" data-painel="exclusoes">
@@ -388,14 +398,13 @@ async function paginaAdmin(token) {
         <div class="campo"><label for="x-b">não pode tirar</label><select id="x-b">${ps.map((p, i) => `<option value="${p.id}" ${i === 1 ? "selected" : ""}>${esc(p.nome || p.email)}</option>`).join("")}</select></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
       </form>
-      <p class="dica" style="margin:0">Adicionar só coloca a pessoa na lista. O convite sai quando você clica em <b>Gmail</b>, <b>Email</b> ou <b>WhatsApp</b> ao lado do nome.</p>`}
+      <p class="dica" style="margin:0">Depois de adicionar, clique em <b>✉️ Enviar convite</b> e o email sai na hora, do seu Gmail.</p>`}
       ${novo ? `
       <div class="enviar-convite">
-        <h3>✉️ Agora envie o convite para ${esc(novo.nome || novo.email)}</h3>
-        <p class="dica">Escolha por onde mandar. A mensagem e o link pessoal já vão escritos, é só apertar "Enviar".</p>
+        <h3>✉️ ${esc(novo.nome || novo.email)} entrou na lista! Enviar o convite agora?</h3>
+        <p class="dica">O email sai na hora, do seu Gmail, com o link pessoal dessa pessoa.</p>
         <div class="acoes" style="margin-top:.6rem">
-          <button class="btn" data-gmail="${novo.id}">Enviar pelo Gmail</button>
-          <button class="btn btn-claro" data-email="${novo.id}">Outro app de email</button>
+          <button class="btn" data-enviar="${novo.id}">✉️ Enviar convite por email</button>
           <button class="btn btn-salvia" data-whats="${novo.id}">WhatsApp</button>
           <button class="btn btn-claro" data-convite="${novo.id}">Copiar mensagem</button>
         </div>
@@ -450,15 +459,26 @@ async function paginaAdmin(token) {
       recarregar();
     });
   });
-  $$("[data-email]").forEach((b) => b.addEventListener("click", () => {
-    const p = pessoa(b.dataset.email), m = mensagemConvite(ev, p);
-    location.href = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo)}`;
+  $$("[data-enviar]").forEach((b) => b.addEventListener("click", () => {
+    const p = pessoa(b.dataset.enviar);
+    acao(b, async () => {
+      await enviarConvite(token, p.id);
+      toast(`Convite enviado para ${p.nome || p.email} ✦`);
+      recarregar();
+    });
   }));
-  $$("[data-gmail]").forEach((b) => b.addEventListener("click", () => {
-    const p = pessoa(b.dataset.gmail), m = mensagemConvite(ev, p);
-    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(p.email)}&su=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo)}`;
-    window.open(url, "_blank", "noopener");
-  }));
+  $("#btn-enviar-todos")?.addEventListener("click", (e) => {
+    if (!confirm(`Enviar o convite por email para ${pendentes.length} pessoas?`)) return;
+    acao(e.currentTarget, async () => {
+      let ok = 0; const falhas = [];
+      for (const p of pendentes) {
+        try { await enviarConvite(token, p.id); ok++; } catch (err) { falhas.push(`${p.nome || p.email}: ${err.message}`); }
+      }
+      if (falhas.length) toast(`${ok} enviados. Não deu para: ${falhas.join("; ")}`, true);
+      else toast(`${ok} convites enviados ✦`);
+      recarregar();
+    });
+  });
   $$("[data-convite]").forEach((b) => b.addEventListener("click", () => copiar(mensagemConvite(ev, pessoa(b.dataset.convite)).corpo)));
   $$("[data-whats]").forEach((b) => b.addEventListener("click", () => {
     const m = mensagemConvite(ev, pessoa(b.dataset.whats));
