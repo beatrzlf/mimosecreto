@@ -258,7 +258,7 @@ function paginaNovo() {
         <div class="divisoria">♡</div>
         <h2>Sobre você</h2>
         <div class="grade">
-          <div class="campo"><label for="f-host-nome">Seu nome</label><input id="f-host-nome" maxlength="120" required></div>
+          <div class="campo"><label for="f-host-nome">Seu apelido <span class="dica">(é o que aparece no sorteio)</span></label><input id="f-host-nome" maxlength="60" required placeholder="Bia"></div>
           <div class="campo"><label for="f-host-email">Seu email</label><input id="f-host-email" type="email" required></div>
         </div>
         <label class="check"><input type="checkbox" id="f-participa" checked> Eu também vou participar do sorteio</label>
@@ -356,7 +356,7 @@ async function paginaAdmin(token) {
       ${ev.sorteado_em ? `<p class="dica">O sorteio já aconteceu, então a lista está fechada.</p>` : `
       <form id="form-convidar" class="grade" style="align-items:end">
         <div class="campo"><label for="c-email">Email</label><input id="c-email" type="email" required placeholder="ana@email.com"></div>
-        <div class="campo"><label for="c-nome">Nome <span class="dica">(opcional)</span></label><input id="c-nome" maxlength="120" placeholder="Ana"></div>
+        <div class="campo"><label for="c-nome">Apelido <span class="dica">(opcional, a pessoa pode mudar)</span></label><input id="c-nome" maxlength="60" placeholder="Aninha"></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
       </form>
       <p class="dica" style="margin:0">Depois de adicionar, clique em <b>✉️ Enviar convite</b> e o email sai na hora, do seu Gmail.</p>`}
@@ -376,7 +376,7 @@ async function paginaAdmin(token) {
           ${avatar(p.nome || p.email)}
           <div class="pessoa-dados">
             <b>${esc(p.nome || "Convidado(a)")} ${p.e_host ? `<span class="pilula host">organizador(a)</span>` : ""}</b>
-            <small>${esc(p.email)}</small>
+            <small>${p.nome_completo && p.nome_completo !== p.nome ? `${esc(p.nome_completo)} · ` : ""}${esc(p.email)}</small>
           </div>
           <span class="pilula ${p.preenchido ? "ok" : p.convite_enviado_em ? "enviado" : "pendente"}">${p.preenchido ? "✓ preencheu" : p.convite_enviado_em ? "✉️ convite enviado" : "sem convite"}</span>
           <div class="pessoa-acoes">
@@ -562,7 +562,8 @@ async function paginaParticipante(token) {
       <h2>Prontinho, ${esc(eu.nome)}! 🎉</h2>
       <p>Sua presença em <b>${esc(ev.nome)}</b> está confirmada.</p>
       <ul class="checklist">
-        <li class="feito">Nome: <b>${esc(eu.nome)}</b></li>
+        <li class="feito">Apelido: <b>${esc(eu.apelido)}</b></li>
+        <li class="feito">Nome completo: <b>${esc(eu.nome_completo)}</b></li>
         <li class="${eu.endereco ? "feito" : "falta"}">${eu.endereco ? "Endereço preenchido" : "Endereço ainda vazio (dá para completar depois)"}</li>
         <li class="${eu.desejos ? "feito" : "falta"}">${eu.desejos ? "Lista de desejos escrita" : "Lista de desejos vazia (dá para completar depois)"}</li>
       </ul>
@@ -588,6 +589,7 @@ async function paginaParticipante(token) {
         <div id="caixa-aberta" class="oculto revelado">
           <p>Você tirou…</p>
           <div class="nome-amigo">${esc(amigo.nome)}</div>
+          ${amigo.nome_completo ? `<div class="bloco-texto"><small>Nome completo</small>${esc(amigo.nome_completo)}</div>` : ""}
           <div class="bloco-texto"><small>O que gostaria de ganhar</small>${esc(amigo.desejos || "Ainda não escreveu. Volte aqui mais tarde ♡")}</div>
           <div class="bloco-texto"><small>Endereço</small>${esc(amigo.endereco || "Ainda não preencheu.")}</div>
           <p class="dica">Lembre: teto de ${dinheiro(ev.teto)}${ev.categoria ? ` · categoria ${esc(ev.categoria)}` : ""}. Shhh, é segredo! 🤫</p>
@@ -602,9 +604,10 @@ async function paginaParticipante(token) {
       ${eu.preenchido ? `<p class="dica" style="margin-top:-.3rem">Você já confirmou. Se quiser, mude algo e clique em salvar.</p>` : ""}
       <form id="form-perfil">
         <div class="grade">
-          <div class="campo"><label for="p-nome">Seu nome</label><input id="p-nome" required maxlength="120" value="${esc(eu.nome)}"></div>
-          <div class="campo"><label>Email</label><input value="${esc(eu.email)}" disabled></div>
+          <div class="campo"><label for="p-apelido">Apelido <span class="dica">(é o que aparece no sorteio)</span></label><input id="p-apelido" required maxlength="60" placeholder="Como te chamam" value="${esc(eu.apelido)}"></div>
+          <div class="campo"><label for="p-nome">Nome completo <span class="dica">(para a entrega do presente)</span></label><input id="p-nome" required maxlength="120" autocomplete="name" value="${esc(eu.nome_completo)}"></div>
         </div>
+        <div class="campo"><label>Email</label><input value="${esc(eu.email)}" disabled></div>
         <div class="campo"><label for="p-endereco">Endereço <span class="dica">(só quem te tirar vai ver)</span></label>
           <textarea id="p-endereco" maxlength="500" style="min-height:80px" placeholder="Rua, número, complemento, bairro, cidade, CEP">${esc(eu.endereco)}</textarea></div>
         <div class="campo"><label for="p-desejos">O que você gostaria de ganhar? ♡ <span class="dica">(até ${dinheiro(ev.teto)}${ev.categoria ? `, categoria: ${esc(ev.categoria)}` : ""})</span></label>
@@ -617,7 +620,7 @@ async function paginaParticipante(token) {
       <span class="etiqueta">quem vai participar</span>
       <p class="dica">${confirmados} de ${ps.length} já confirmaram</p>
       <ul class="lista">${ps.map((p) => `
-        <li class="pessoa">${avatar(p.nome)}<div class="pessoa-dados"><b>${esc(p.nome)}</b></div>
+        <li class="pessoa">${avatar(p.nome)}<div class="pessoa-dados"><b>${esc(p.nome)} ${p.voce ? `<span class="pilula host">você</span>` : ""}</b></div>
           <span class="pilula ${p.preenchido ? "ok" : "pendente"}">${p.preenchido ? "✓ confirmou" : "aguardando"}</span></li>`).join("")}</ul>
     </section>`;
 
@@ -629,7 +632,7 @@ async function paginaParticipante(token) {
   $("#form-perfil").addEventListener("submit", (e) => {
     e.preventDefault();
     acao(e.submitter, async () => {
-      await rpc("amigo_salvar_perfil", { p_token: token, p_nome: $("#p-nome").value, p_endereco: $("#p-endereco").value, p_desejos: $("#p-desejos").value });
+      await rpc("amigo_salvar_perfil", { p_token: token, p_apelido: $("#p-apelido").value, p_nome: $("#p-nome").value, p_endereco: $("#p-endereco").value, p_desejos: $("#p-desejos").value });
       sessionStorage.setItem("amigo-oculto:salvou", eu.preenchido ? "editou" : "primeira");
       toast(eu.preenchido ? "Alterações salvas ✦" : "Presença confirmada! 🎉");
       paginaParticipante(token);
