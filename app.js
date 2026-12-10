@@ -419,7 +419,7 @@ async function paginaAdmin(token) {
     <section class="card ${abaAdmin === "sorteio" ? "" : "oculto"}" data-painel="sorteio">
       <h2>Sorteio</h2>
       ${ev.sorteado_em ? `
-        <div class="aviso">✓ Sorteio feito em ${new Date(ev.sorteado_em).toLocaleString("pt-BR")}. Cada pessoa vê quem tirou na própria página — nem o organizador sabe!</div>
+        <div class="aviso">✓ Sorteio feito em ${new Date(ev.sorteado_em).toLocaleString("pt-BR")}. Cada pessoa recebeu um email com quem tirou e também vê tudo na própria página. Nem o organizador sabe!</div>
         <details><summary class="dica" style="cursor:pointer">Precisa refazer? (por exemplo, alguém entrou depois)</summary>
           <p class="dica" style="margin-top:.6rem">Desfazer apaga o resultado e libera a lista de novo. Avise todo mundo, porque os amigos vão mudar.</p>
           <button class="btn btn-claro" id="btn-desfazer">Desfazer sorteio</button></details>`
@@ -505,7 +505,7 @@ async function paginaAdmin(token) {
   }));
 
   $$("[data-sortear]").forEach((b) => b.addEventListener("click", (e) => {
-    if (!confirm("Fazer o sorteio agora? Depois disso a lista de convidados fecha.")) return;
+    if (!confirm("Fazer o sorteio agora? Cada pessoa vai receber um email com quem tirou, e a lista de convidados fecha.")) return;
     acao(e.currentTarget, async () => { await rpc("amigo_sortear", { p_admin_token: token }); toast("Sorteio feito! 🎉"); recarregar(); });
   }));
   $("#btn-desfazer")?.addEventListener("click", (e) => {
