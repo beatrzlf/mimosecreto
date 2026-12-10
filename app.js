@@ -374,8 +374,8 @@ async function paginaAdmin(token) {
       ${ps.length ? `<ul class="lista">${ps.map((p) => `
         <li class="pessoa">
           ${avatar(p.nome || p.email)}
-          <div class="pessoa-dados">
-            <b>${esc(p.nome || "Convidado(a)")} ${p.e_host ? `<span class="pilula host">organizador(a)</span>` : ""}</b>
+          <div class="pessoa-dados" data-dados="${p.id}">
+            <b>${esc(p.nome || "Convidado(a)")} <button class="btn-texto lapis" data-apelido="${p.id}" title="Alterar apelido" aria-label="Alterar apelido">✏️</button> ${p.e_host ? `<span class="pilula host">organizador(a)</span>` : ""}</b>
             <small>${p.nome_completo && p.nome_completo !== p.nome ? `${esc(p.nome_completo)} · ` : ""}${esc(p.email)}</small>
           </div>
           <span class="pilula ${p.preenchido ? "ok" : p.convite_enviado_em ? "enviado" : "pendente"}">${p.preenchido ? "✓ preencheu" : p.convite_enviado_em ? "✉️ convite enviado" : "sem convite"}</span>
@@ -397,18 +397,7 @@ async function paginaAdmin(token) {
         <div class="campo"><label for="x-a">Pessoa</label><select id="x-a">${ps.map((p) => `<option value="${p.id}">${esc(p.nome || p.email)}</option>`).join("")}</select></div>
         <div class="campo"><label for="x-b">não pode tirar</label><select id="x-b">${ps.map((p, i) => `<option value="${p.id}" ${i === 1 ? "selected" : ""}>${esc(p.nome || p.email)}</option>`).join("")}</select></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
-      </form>
-      <p class="dica" style="margin:0">Depois de adicionar, clique em <b>✉️ Enviar convite</b> e o email sai na hora, do seu Gmail.</p>`}
-      ${novo ? `
-      <div class="enviar-convite">
-        <h3>✉️ ${esc(novo.nome || novo.email)} entrou na lista! Enviar o convite agora?</h3>
-        <p class="dica">O email sai na hora, do seu Gmail, com o link pessoal dessa pessoa.</p>
-        <div class="acoes" style="margin-top:.6rem">
-          <button class="btn" data-enviar="${novo.id}">✉️ Enviar convite por email</button>
-          <button class="btn btn-salvia" data-whats="${novo.id}">WhatsApp</button>
-          <button class="btn btn-claro" data-convite="${novo.id}">Copiar mensagem</button>
-        </div>
-      </div>` : ""}
+      </form>`}
       <div class="divisoria">✦</div>
       ${d.exclusoes.length ? d.exclusoes.map((x) => `
         <div class="exclusao"><div><span>${esc(nomeDe(x.a))}</span><span class="seta">⇄</span><span>${esc(nomeDe(x.b))}</span></div>
@@ -485,6 +474,28 @@ async function paginaAdmin(token) {
     window.open(`https://wa.me/?text=${encodeURIComponent(m.corpo)}`, "_blank", "noopener");
   }));
   $$("[data-link]").forEach((b) => b.addEventListener("click", () => copiar(mensagemConvite(ev, pessoa(b.dataset.link)).link)));
+  $$("[data-apelido]").forEach((b) => b.addEventListener("click", () => {
+    const p = pessoa(b.dataset.apelido);
+    const caixa = $(`[data-dados="${p.id}"]`);
+    caixa.innerHTML = `
+      <form class="editar-apelido">
+        <input maxlength="60" required value="${esc(p.apelido || p.nome || "")}" placeholder="Apelido" aria-label="Novo apelido">
+        <button class="btn btn-pequeno" type="submit">Salvar</button>
+        <button class="btn-texto" type="button" data-cancelar>cancelar</button>
+      </form>
+      <small>${esc(p.email)}</small>`;
+    const campo = caixa.querySelector("input");
+    campo.focus(); campo.select();
+    caixa.querySelector("[data-cancelar]").addEventListener("click", recarregar);
+    caixa.querySelector("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      acao(e.submitter, async () => {
+        await rpc("amigo_alterar_apelido", { p_admin_token: token, p_participante: p.id, p_apelido: campo.value });
+        toast("Apelido alterado ✦");
+        recarregar();
+      });
+    });
+  }));
   $$("[data-remover]").forEach((b) => b.addEventListener("click", () => {
     const p = pessoa(b.dataset.remover);
     if (!confirm(`Remover ${p.nome || p.email} do evento?`)) return;

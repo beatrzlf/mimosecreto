@@ -279,3 +279,7 @@ h1, h2, .logo { color: var(--chocolate); }
 .confete span { position: absolute; top: -30px; animation-name: cai; animation-timing-function: ease-in; animation-fill-mode: forwards; }
 @keyframes cai { to { transform: translate(var(--desvio), 110vh) rotate(var(--giro)); opacity: .9; } }
 @media (max-width: 720px) { .hero-arte .mascote { width: 120px; } .hero-arte svg { max-width: 200px; } }
+.lapis { font-size: .8rem; padding: .1rem .25rem; opacity: .55; vertical-align: middle; }
+.lapis:hover, .lapis:focus-visible { opacity: 1; }
+.editar-apelido { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-bottom: .2rem; }
+.editar-apelido input { flex: 1 1 140px; min-width: 0; padding: .45rem .7rem; }
