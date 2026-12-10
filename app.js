@@ -168,20 +168,51 @@ function camposEvento(e = {}) {
     </div>
     <div class="grade">
       <div class="campo"><label for="f-sorteio">Data do sorteio <span class="dica">(acontece sozinho)</span></label>
-        <input id="f-sorteio" type="date" value="${esc(e.data_sorteio)}"></div>
+        <input id="f-sorteio" type="text" inputmode="numeric" data-mascara="data" maxlength="10" placeholder="dd/mm/aaaa" value="${e.data_sorteio ? dataBR(e.data_sorteio) : ""}"></div>
       <div class="campo"><label for="f-hora">Horário do sorteio <span class="dica">(horário de Brasília)</span></label>
-        <input id="f-hora" type="time" value="${esc(e.hora_sorteio)}"></div>
+        <input id="f-hora" type="text" inputmode="numeric" data-mascara="hora" maxlength="5" placeholder="hh:mm (ex.: 20:00)" value="${esc(e.hora_sorteio)}"></div>
       <div class="campo"><label for="f-evento">Data do evento</label>
-        <input id="f-evento" type="date" value="${esc(e.data_evento)}"></div>
+        <input id="f-evento" type="text" inputmode="numeric" data-mascara="data" maxlength="10" placeholder="dd/mm/aaaa" value="${e.data_evento ? dataBR(e.data_evento) : ""}"></div>
     </div>`;
 }
+// Datas no formato dd/mm/aaaa e horário 24h (hh:mm), independente do idioma do navegador.
+function lerData(sel, qual) {
+  const v = $(sel).value.trim();
+  if (!v) return null;
+  const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const d = m && new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+  if (!m || d.getUTCDate() !== +m[1] || d.getUTCMonth() !== +m[2] - 1) {
+    $(sel).focus();
+    throw new Error(`Data ${qual} inválida. Use dd/mm/aaaa, por exemplo 20/12/2026.`);
+  }
+  return `${m[3]}-${m[2]}-${m[1]}`;
+}
+function lerHora(sel) {
+  const v = $(sel).value.trim();
+  if (!v) return null;
+  const m = v.match(/^(\d{1,2}):?(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) {
+    $(sel).focus();
+    throw new Error("Horário inválido. Use 24h no formato hh:mm, por exemplo 20:00.");
+  }
+  return `${m[1].padStart(2, "0")}:${m[2]}`;
+}
+document.addEventListener("input", (ev) => {
+  const el = ev.target;
+  if (!el.dataset?.mascara || ev.inputType?.startsWith("delete")) return;
+  const n = el.value.replace(/\D/g, "");
+  el.value = el.dataset.mascara === "data"
+    ? [n.slice(0, 2), n.slice(2, 4), n.slice(4, 8)].filter(Boolean).join("/")
+    : [n.slice(0, 2), n.slice(2, 4)].filter(Boolean).join(":");
+});
+
 const lerEvento = () => ({
   p_nome: $("#f-nome").value,
   p_teto: $("#f-teto").value === "" ? null : Number($("#f-teto").value),
   p_categoria: $("#f-categoria").value,
-  p_data_sorteio: $("#f-sorteio").value || null,
-  p_hora_sorteio: $("#f-sorteio").value ? $("#f-hora").value || null : null,
-  p_data_evento: $("#f-evento").value || null,
+  p_data_sorteio: lerData("#f-sorteio", "do sorteio"),
+  p_hora_sorteio: $("#f-sorteio").value.trim() ? lerHora("#f-hora") : null,
+  p_data_evento: lerData("#f-evento", "do evento"),
 });
 
 function paginaNovo() {
