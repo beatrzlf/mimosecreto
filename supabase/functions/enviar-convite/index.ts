@@ -8,8 +8,9 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const GMAIL_USER = Deno.env.get("GMAIL_USER");
 const GMAIL_APP_PASSWORD = Deno.env.get("GMAIL_APP_PASSWORD");
 
-// Os links dos emails só podem apontar para o próprio site.
-const SITES = ["https://beatrzlf.github.io/mimo-secreto/", "https://beatrzlf.github.io/amigo-oculto/"];
+// Os links dos emails só podem apontar para o próprio site (GitHub Pages da Beatriz).
+const SITE_PADRAO = "https://beatrzlf.github.io/mimosecreto/";
+const SITE_VALIDO = /^https:\/\/beatrzlf\.github\.io\/[a-z0-9._-]+\/$/i;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
   try {
     const { admin_token, participante_id, site } = await req.json();
     if (!admin_token || !participante_id) return resposta(400, { error: "Faltam dados" });
-    const base = SITES.includes(site) ? site : SITES[0];
+    const base = typeof site === "string" && SITE_VALIDO.test(site) ? site : SITE_PADRAO;
 
     const d = await rpc("amigo_dados_convite", { p_admin_token: admin_token, p_participante: participante_id });
     const { assunto, texto, html } = montarEmail({
