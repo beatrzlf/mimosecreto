@@ -36,6 +36,7 @@ function dataBR(d) {
   const [a, m, dia] = d.split("-");
   return `${dia}/${m}/${a}`;
 }
+const quandoSorteio = (ev) => !ev.data_sorteio ? "a definir" : dataBR(ev.data_sorteio) + (ev.hora_sorteio ? ` às ${ev.hora_sorteio}` : "");
 const dinheiro = (v) => (v == null || v === "" ? "sem teto" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 const CORES = ["#c98a64", "#a8b596", "#e4a24e", "#b98aa0", "#8fa7b3", "#d39b7b", "#9a5a3c", "#7f9a7a"];
@@ -166,8 +167,10 @@ function camposEvento(e = {}) {
         <input id="f-categoria" maxlength="200" placeholder="Livros, algo feito à mão…" value="${esc(e.categoria)}"></div>
     </div>
     <div class="grade">
-      <div class="campo"><label for="f-sorteio">Data do sorteio <span class="dica">(acontece sozinho nesse dia)</span></label>
+      <div class="campo"><label for="f-sorteio">Data do sorteio <span class="dica">(acontece sozinho)</span></label>
         <input id="f-sorteio" type="date" value="${esc(e.data_sorteio)}"></div>
+      <div class="campo"><label for="f-hora">Horário do sorteio <span class="dica">(horário de Brasília)</span></label>
+        <input id="f-hora" type="time" value="${esc(e.hora_sorteio)}"></div>
       <div class="campo"><label for="f-evento">Data do evento</label>
         <input id="f-evento" type="date" value="${esc(e.data_evento)}"></div>
     </div>`;
@@ -177,6 +180,7 @@ const lerEvento = () => ({
   p_teto: $("#f-teto").value === "" ? null : Number($("#f-teto").value),
   p_categoria: $("#f-categoria").value,
   p_data_sorteio: $("#f-sorteio").value || null,
+  p_hora_sorteio: $("#f-sorteio").value ? $("#f-hora").value || null : null,
   p_data_evento: $("#f-evento").value || null,
 });
 
@@ -227,7 +231,7 @@ function mensagemConvite(ev, p) {
     `Você foi convidado(a) para o amigo oculto "${ev.nome}".`,
     ev.teto != null ? `Teto de valor: ${dinheiro(ev.teto)}` : null,
     ev.categoria ? `Categoria: ${ev.categoria}` : null,
-    ev.data_sorteio ? `Sorteio: ${dataBR(ev.data_sorteio)}` : null,
+    ev.data_sorteio ? `Sorteio: ${quandoSorteio(ev)}` : null,
     ev.data_evento ? `Evento: ${dataBR(ev.data_evento)}` : null,
     ``,
     `Entre no seu link pessoal para preencher seu nome, endereço e o que você gostaria de ganhar:`,
@@ -260,7 +264,7 @@ async function paginaAdmin(token) {
       <div class="infos">
         <div class="info"><span class="emoji">💰</span><span><small>Teto</small><b>${dinheiro(ev.teto)}</b></span></div>
         <div class="info"><span class="emoji">🎀</span><span><small>Categoria</small><b>${esc(ev.categoria || "livre")}</b></span></div>
-        <div class="info"><span class="emoji">🎲</span><span><small>Sorteio</small><b>${ev.sorteado_em ? "feito ✓" : dataBR(ev.data_sorteio)}</b></span></div>
+        <div class="info"><span class="emoji">🎲</span><span><small>Sorteio</small><b>${ev.sorteado_em ? "feito ✓" : quandoSorteio(ev)}</b></span></div>
         <div class="info"><span class="emoji">🎄</span><span><small>Evento</small><b>${dataBR(ev.data_evento)}</b></span></div>
         <div class="info"><span class="emoji">👥</span><span><small>Prontos</small><b>${preenchidos}/${ps.length}</b></span></div>
       </div>
@@ -327,7 +331,7 @@ async function paginaAdmin(token) {
           <p class="dica" style="margin-top:.6rem">Desfazer apaga o resultado e libera a lista de novo. Avise todo mundo, porque os amigos vão mudar.</p>
           <button class="btn btn-claro" id="btn-desfazer">Desfazer sorteio</button></details>`
       : `
-        <p>${ev.data_sorteio ? `O sorteio acontece sozinho em <b>${dataBR(ev.data_sorteio)}</b>, quando alguém abrir o site nesse dia.` : "Nenhuma data de sorteio definida."} Você também pode sortear agora.</p>
+        <p>${ev.data_sorteio ? `O sorteio acontece sozinho em <b>${quandoSorteio(ev)}</b> (horário de Brasília), quando alguém abrir o site a partir desse momento.` : "Nenhuma data de sorteio definida."} Você também pode sortear agora.</p>
         ${preenchidos < ps.length ? `<div class="aviso quente">${ps.length - preenchidos} pessoa(s) ainda não preencheram os dados. Dá para sortear mesmo assim — elas podem preencher depois.</div>` : ""}
         <button class="btn btn-salvia" id="btn-sortear" ${ps.length < 2 ? "disabled" : ""}>🎲 Sortear agora</button>`}
     </section>
@@ -420,7 +424,7 @@ async function paginaParticipante(token) {
         <div class="infos">
           <div class="info"><span class="emoji">💰</span><span><small>Teto</small><b>${dinheiro(ev.teto)}</b></span></div>
           <div class="info"><span class="emoji">🎀</span><span><small>Categoria</small><b>${esc(ev.categoria || "livre")}</b></span></div>
-          <div class="info"><span class="emoji">🎲</span><span><small>Sorteio</small><b>${ev.sorteado ? "feito ✓" : dataBR(ev.data_sorteio)}</b></span></div>
+          <div class="info"><span class="emoji">🎲</span><span><small>Sorteio</small><b>${ev.sorteado ? "feito ✓" : quandoSorteio(ev)}</b></span></div>
           <div class="info"><span class="emoji">🎄</span><span><small>Evento</small><b>${dataBR(ev.data_evento)}</b></span></div>
         </div>
       </div>
@@ -443,7 +447,7 @@ async function paginaParticipante(token) {
           <p class="dica">Lembre: teto de ${dinheiro(ev.teto)}${ev.categoria ? ` · categoria ${esc(ev.categoria)}` : ""}. Shhh, é segredo! 🤫</p>
         </div>` : `<p>Você entrou depois do sorteio. Fale com quem organizou.</p>`}
     </section>` : `
-    <div class="aviso">✦ O sorteio ainda não aconteceu${ev.data_sorteio ? ` — será em <b>${dataBR(ev.data_sorteio)}</b>` : ""}. Volte neste mesmo link para ver quem você tirou.</div>`}
+    <div class="aviso">✦ O sorteio ainda não aconteceu${ev.data_sorteio ? ` — será em <b>${quandoSorteio(ev)}</b>` : ""}. Volte neste mesmo link para ver quem você tirou.</div>`}
 
     <section class="card">
       <span class="etiqueta">${eu.preenchido ? "seus dados" : "complete seu cadastro"}</span>
