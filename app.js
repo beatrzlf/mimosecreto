@@ -528,12 +528,23 @@ async function paginaParticipante(token) {
   catch (e) { return erroPagina(e.message.includes("não encontrado") ? "Não achamos esse convite. Confira o link que você recebeu." : e.message); }
   const { evento: ev, eu, participantes: ps, amigo } = d;
   guardar({ tipo: "p", token, nome: ev.nome });
+  const salvou = sessionStorage.getItem("amigo-oculto:salvou");
+  sessionStorage.removeItem("amigo-oculto:salvou");
+  const confirmados = ps.filter((p) => p.preenchido).length;
+  const proximoPasso = ev.sorteado
+    ? "O sorteio já foi feito! Abra o presente aqui embaixo para ver quem você tirou."
+    : ev.sorteio_automatico === false
+      ? `Quem organiza vai fazer o sorteio${ev.data_sorteio ? `, previsto para <b>${quandoSorteio(ev)}</b>` : " em breve"}.`
+      : ev.data_sorteio ? `O sorteio acontece em <b>${quandoSorteio(ev)}</b>.` : "Quem organiza vai avisar a data do sorteio.";
 
   app.innerHTML = `
     <section class="card hero">
       <div>
-        <span class="etiqueta">você foi convidado(a)</span>
+        ${eu.preenchido
+          ? `<span class="etiqueta etiqueta-ok">✓ presença confirmada</span>`
+          : `<span class="etiqueta">você foi convidado(a)</span>`}
         <h1>${esc(ev.nome)}</h1>
+        ${eu.preenchido ? `<p class="slogan">Oi, ${esc(eu.nome)}! Que bom ter você aqui ♡</p>` : `<p class="slogan">Falta só você preencher seus dados aqui embaixo ♡</p>`}
         <div class="infos">
           <div class="info"><span class="emoji">💰</span><span><small>Teto</small><b>${dinheiro(ev.teto)}</b></span></div>
           <div class="info"><span class="emoji">🎀</span><span><small>Categoria</small><b>${esc(ev.categoria || "livre")}</b></span></div>
@@ -543,6 +554,28 @@ async function paginaParticipante(token) {
       </div>
       <div class="hero-arte">${URSO}</div>
     </section>
+
+    ${salvou === "primeira" ? `
+    <section class="card comemoracao" id="comemoracao">
+      ${URSO}
+      <span class="etiqueta etiqueta-ok">tudo certo!</span>
+      <h2>Prontinho, ${esc(eu.nome)}! 🎉</h2>
+      <p>Sua presença em <b>${esc(ev.nome)}</b> está confirmada.</p>
+      <ul class="checklist">
+        <li class="feito">Nome: <b>${esc(eu.nome)}</b></li>
+        <li class="${eu.endereco ? "feito" : "falta"}">${eu.endereco ? "Endereço preenchido" : "Endereço ainda vazio (dá para completar depois)"}</li>
+        <li class="${eu.desejos ? "feito" : "falta"}">${eu.desejos ? "Lista de desejos escrita" : "Lista de desejos vazia (dá para completar depois)"}</li>
+      </ul>
+      <div class="proximo">
+        <h3>E agora?</h3>
+        <p>🎲 ${proximoPasso}</p>
+        <p>✉️ Você vai receber um email com quem você tirou, e também vai ver tudo neste mesmo link.</p>
+        <p>✏️ Pode voltar aqui e mudar sua lista quando quiser.</p>
+      </div>
+      <p class="dica">${confirmados} de ${ps.length} pessoas já confirmaram.</p>
+    </section>` : ""}
+
+    ${salvou === "editou" ? `<div class="aviso aviso-ok revelado">✓ Alterações salvas! Quem te tirar vai ver a versão nova.</div>` : ""}
 
     ${ev.sorteado ? `
     <section class="card presente">
@@ -564,8 +597,9 @@ async function paginaParticipante(token) {
       ? ` — quem organiza vai sortear${ev.data_sorteio ? `, previsto para <b>${quandoSorteio(ev)}</b>` : " em breve"}`
       : ev.data_sorteio ? ` — será em <b>${quandoSorteio(ev)}</b>` : ""}. Volte neste mesmo link para ver quem você tirou.</div>`}
 
-    <section class="card">
-      <span class="etiqueta">${eu.preenchido ? "seus dados" : "complete seu cadastro"}</span>
+    <section class="card ${eu.preenchido ? "card-ok" : ""}" id="meus-dados">
+      <span class="etiqueta ${eu.preenchido ? "etiqueta-ok" : ""}">${eu.preenchido ? "✓ seus dados" : "complete seu cadastro"}</span>
+      ${eu.preenchido ? `<p class="dica" style="margin-top:-.3rem">Você já confirmou. Se quiser, mude algo e clique em salvar.</p>` : ""}
       <form id="form-perfil">
         <div class="grade">
           <div class="campo"><label for="p-nome">Seu nome</label><input id="p-nome" required maxlength="120" value="${esc(eu.nome)}"></div>
@@ -581,11 +615,13 @@ async function paginaParticipante(token) {
 
     <section class="card">
       <span class="etiqueta">quem vai participar</span>
+      <p class="dica">${confirmados} de ${ps.length} já confirmaram</p>
       <ul class="lista">${ps.map((p) => `
         <li class="pessoa">${avatar(p.nome)}<div class="pessoa-dados"><b>${esc(p.nome)}</b></div>
           <span class="pilula ${p.preenchido ? "ok" : "pendente"}">${p.preenchido ? "✓ confirmou" : "aguardando"}</span></li>`).join("")}</ul>
     </section>`;
 
+  if (salvou === "primeira") { window.scrollTo(0, 0); confete(); }
   $("#abrir")?.addEventListener("click", () => {
     $("#caixa-fechada").classList.add("oculto");
     $("#caixa-aberta").classList.remove("oculto");
@@ -594,10 +630,33 @@ async function paginaParticipante(token) {
     e.preventDefault();
     acao(e.submitter, async () => {
       await rpc("amigo_salvar_perfil", { p_token: token, p_nome: $("#p-nome").value, p_endereco: $("#p-endereco").value, p_desejos: $("#p-desejos").value });
-      toast("Tudo salvo ✦ obrigado!");
+      sessionStorage.setItem("amigo-oculto:salvou", eu.preenchido ? "editou" : "primeira");
+      toast(eu.preenchido ? "Alterações salvas ✦" : "Presença confirmada! 🎉");
       paginaParticipante(token);
     });
   });
+}
+
+function confete() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cores = ["#e4a24e", "#9a5a3c", "#a8b596", "#f3dcc8", "#c98a64", "#f8dfb6"];
+  const formas = ["✦", "♡", "●", "■", "★"];
+  const caixa = document.createElement("div");
+  caixa.className = "confete";
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement("span");
+    c.textContent = formas[i % formas.length];
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.color = cores[i % cores.length];
+    c.style.fontSize = 10 + Math.random() * 16 + "px";
+    c.style.animationDelay = Math.random() * 0.8 + "s";
+    c.style.animationDuration = 2.4 + Math.random() * 1.8 + "s";
+    c.style.setProperty("--giro", (Math.random() * 720 - 360) + "deg");
+    c.style.setProperty("--desvio", (Math.random() * 120 - 60) + "px");
+    caixa.appendChild(c);
+  }
+  document.body.appendChild(caixa);
+  setTimeout(() => caixa.remove(), 5000);
 }
 
 /* ================= roteador ================= */
