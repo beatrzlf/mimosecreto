@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
   try {
     const [evento] = await sql`
       select e.nome, e.teto, e.categoria, e.data_evento::text as data_evento,
-             (select coalesce(h.nome, h.email) from amigo_oculto.participantes h
+             (select coalesce(h.apelido, h.nome, h.email) from amigo_oculto.participantes h
                where h.evento_id = e.id and h.e_host limit 1) as organizador
         from amigo_oculto.eventos e
        where e.id = ${evento_id} and e.sorteado_em is not null`;
@@ -43,12 +43,12 @@ Deno.serve(async (req) => {
          set resultado_enviado_em = now()
         from amigo_oculto.sorteio s
        where s.quem_da = p.id and s.evento_id = ${evento_id} and p.resultado_enviado_em is null
-      returning p.id, p.email, p.nome, p.token, s.quem_recebe`;
+      returning p.id, p.email, coalesce(p.apelido, p.nome) as nome, p.token, s.quem_recebe`;
 
     for (const p of pendentes) {
       try {
         const [r] = await sql`
-          select coalesce(nome, email) as nome, endereco, desejos
+          select coalesce(apelido, nome, email) as nome, nome as nome_completo, endereco, desejos
             from amigo_oculto.participantes where id = ${p.quem_recebe}`;
         const { assunto, texto, html } = montarEmailResultado({
           evento, nome: p.nome, amigo: r, link: `${SITE}#/p/${p.token}`, base: SITE,

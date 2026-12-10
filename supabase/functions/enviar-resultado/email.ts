@@ -31,6 +31,7 @@ export function montarEmailResultado({ evento, nome, amigo, link, base }) {
     `Você tirou: ${amigo.nome}`,
     ``,
     `O que gostaria de ganhar: ${amigo.desejos || "ainda não escreveu (veja no site mais tarde)"}`,
+    `Nome completo: ${amigo.nome_completo || "ainda não preencheu"}`,
     `Endereço: ${amigo.endereco || "ainda não preencheu"}`,
     ...infos.map(([, k, v]) => `${k}: ${v}`),
     ``,
@@ -90,6 +91,7 @@ export function montarEmailResultado({ evento, nome, amigo, link, base }) {
         </td></tr>
 
         ${bloco("💝 O que gostaria de ganhar", amigo.desejos, "Ainda não escreveu. Dá uma olhadinha no site mais perto do evento ♡")}
+        ${bloco("🪪 Nome completo", amigo.nome_completo, "Ainda não preencheu.")}
         ${bloco("📦 Endereço", amigo.endereco, "Ainda não preencheu.")}
 
         ${pilulas ? `<tr><td align="center" style="padding:12px 0 4px">${pilulas}</td></tr>` : ""}
