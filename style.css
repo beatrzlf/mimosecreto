@@ -1,0 +1,243 @@
+:root {
+  --creme: #fbf4ec;
+  --creme-2: #f6eadc;
+  --papel: #fffaf4;
+  --pessego: #f3dcc8;
+  --terracota: #9a5a3c;
+  --terracota-escuro: #7c4429;
+  --salvia: #a8b596;
+  --salvia-clara: #e4e9da;
+  --tinta: #4a3426;
+  --tinta-suave: #8a6f5e;
+  --borda: #eedfd0;
+  --sombra: 0 6px 24px rgba(122, 76, 44, 0.08);
+  --raio: 22px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: "Nunito", system-ui, sans-serif;
+  color: var(--tinta);
+  background:
+    radial-gradient(circle at 8% 12%, rgba(168, 181, 150, 0.22) 0 140px, transparent 141px),
+    radial-gradient(circle at 92% 30%, rgba(243, 220, 200, 0.7) 0 180px, transparent 181px),
+    radial-gradient(circle at 15% 90%, rgba(243, 220, 200, 0.55) 0 160px, transparent 161px),
+    var(--creme);
+  background-attachment: fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.5;
+}
+
+h1, h2, h3, .logo { font-family: "Fredoka", "Nunito", sans-serif; font-weight: 700; letter-spacing: 0; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin: 0 0 .4rem; }
+h2 { font-size: 1.35rem; margin: 0 0 .8rem; }
+h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+p { margin: 0 0 .8rem; }
+a { color: var(--terracota); }
+
+/* ---------- topo ---------- */
+.topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1rem clamp(1rem, 4vw, 2.5rem);
+  background: rgba(255, 250, 244, 0.8);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--borda);
+  position: sticky; top: 0; z-index: 10;
+}
+.logo { display: flex; align-items: center; gap: .5rem; font-size: 1.45rem; color: var(--tinta); text-decoration: none; }
+.logo em { font-style: italic; color: var(--terracota); margin-left: 2px; }
+.logo-icone { font-size: 1.3rem; }
+.topo nav { display: flex; align-items: center; gap: 1rem; }
+.link-nav { color: var(--tinta-suave); text-decoration: none; font-weight: 700; }
+.link-nav:hover { color: var(--terracota); }
+
+main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 1.8rem clamp(1rem, 4vw, 2rem) 3rem; }
+
+.rodape { text-align: center; color: var(--tinta-suave); font-size: .9rem; padding: 1.5rem; }
+
+/* ---------- cartões ---------- */
+.card {
+  background: var(--papel);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: clamp(1.2rem, 3vw, 2rem);
+  margin-bottom: 1.4rem;
+  position: relative;
+}
+.card-titulo { display: flex; align-items: center; gap: .5rem; }
+
+.hero {
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; align-items: center;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(168, 181, 150, .35) 0 90px, transparent 91px),
+    radial-gradient(circle at 70% 85%, rgba(232, 196, 168, .55) 0 120px, transparent 121px),
+    linear-gradient(135deg, #fbe9da, #fdf5ec);
+  overflow: hidden;
+}
+.hero p { color: var(--tinta-suave); font-size: 1.08rem; }
+.hero-arte { display: flex; justify-content: center; }
+.hero-arte svg { width: min(280px, 100%); height: auto; }
+@media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .hero-arte { order: -1; } }
+
+.vazio { text-align: center; padding: 2.5rem 1rem; }
+.vazio svg { width: 130px; height: auto; margin-bottom: .6rem; }
+.vazio p { color: var(--tinta-suave); }
+
+/* ---------- botões ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  background: var(--terracota); color: #fff; border: 0;
+  padding: .8rem 1.4rem; border-radius: 999px;
+  font: 800 1rem "Nunito", sans-serif; cursor: pointer; text-decoration: none;
+  box-shadow: 0 4px 0 var(--terracota-escuro);
+  transition: transform .12s ease, box-shadow .12s ease, background .2s;
+}
+.btn:hover { background: #a8664a; }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--terracota-escuro); }
+.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.btn-pequeno { padding: .5rem 1rem; font-size: .92rem; box-shadow: 0 3px 0 var(--terracota-escuro); }
+.btn-claro { background: var(--papel); color: var(--terracota); border: 1.5px solid var(--borda); box-shadow: 0 3px 0 var(--borda); }
+.btn-claro:hover { background: var(--creme-2); }
+.btn-salvia { background: var(--salvia); box-shadow: 0 4px 0 #87957a; }
+.btn-salvia:hover { background: #9aa888; }
+.btn-texto { background: none; border: 0; color: var(--tinta-suave); cursor: pointer; font: 700 .9rem "Nunito"; padding: .3rem .5rem; border-radius: 8px; }
+.btn-texto:hover { color: var(--terracota); background: var(--creme-2); }
+.acoes { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+
+/* ---------- formulários ---------- */
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+label { display: block; font-weight: 700; font-size: .93rem; margin-bottom: .35rem; }
+.dica { font-weight: 400; color: var(--tinta-suave); font-size: .85rem; }
+input, textarea, select {
+  width: 100%; padding: .75rem 1rem; border-radius: 14px;
+  border: 1.5px solid var(--borda); background: #fff; color: var(--tinta);
+  font: 600 1rem "Nunito", sans-serif;
+  transition: border-color .2s, box-shadow .2s;
+}
+textarea { min-height: 120px; resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--salvia); box-shadow: 0 0 0 4px var(--salvia-clara); }
+.campo { margin-bottom: 1rem; }
+.check { display: flex; align-items: center; gap: .55rem; font-weight: 600; }
+.check input { width: 20px; height: 20px; accent-color: var(--terracota); }
+
+/* ---------- abas ---------- */
+.abas { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 1.4rem; }
+.aba {
+  background: none; border: 0; padding: .6rem 1.1rem; border-radius: 999px;
+  font: 700 .98rem "Nunito"; color: var(--tinta-suave); cursor: pointer;
+}
+.aba:hover { background: var(--creme-2); }
+.aba.ativa { background: var(--terracota); color: #fff; }
+
+/* ---------- pílulas e info ---------- */
+.infos { display: flex; flex-wrap: wrap; gap: .7rem; margin: .8rem 0 0; }
+.info {
+  display: flex; align-items: center; gap: .55rem;
+  background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: .6rem .95rem;
+}
+.info b { display: block; font-size: 1.02rem; }
+.info small { color: var(--tinta-suave); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.info .emoji { font-size: 1.35rem; }
+
+.pilula { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 800; }
+.pilula.ok { background: var(--salvia-clara); color: #5d6b4d; }
+.pilula.pendente { background: var(--pessego); color: var(--terracota-escuro); }
+.pilula.host { background: #efe1f0; color: #7a4d7c; }
+
+/* ---------- lista de pessoas ---------- */
+.lista { list-style: none; margin: 0; padding: 0; }
+.pessoa {
+  display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
+  padding: .85rem 0; border-bottom: 1px dashed var(--borda);
+}
+.pessoa:last-child { border-bottom: 0; }
+.avatar {
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 1.05rem;
+}
+.pessoa-dados { flex: 1; min-width: 160px; }
+.pessoa-dados b { display: block; }
+.pessoa-dados small { color: var(--tinta-suave); word-break: break-all; }
+.pessoa-acoes { display: flex; flex-wrap: wrap; gap: .3rem; }
+
+.exclusao { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .9rem; background: #fff; border: 1px solid var(--borda); border-radius: 14px; margin-bottom: .5rem; }
+.exclusao span { font-weight: 700; }
+.exclusao .seta { color: var(--terracota); font-weight: 800; margin: 0 .4rem; }
+
+/* ---------- revelação ---------- */
+.presente {
+  text-align: center; padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(168, 181, 150, .3) 0 70px, transparent 71px),
+    radial-gradient(circle at 85% 75%, rgba(232, 196, 168, .55) 0 90px, transparent 91px),
+    linear-gradient(135deg, #fbe9da, #fdf5ec);
+}
+.caixa { font-size: 5rem; cursor: pointer; display: inline-block; animation: balanca 2.4s ease-in-out infinite; background: none; border: 0; }
+@keyframes balanca { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-4px); } }
+.revelado { animation: aparece .6s ease-out; }
+@keyframes aparece { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+.nome-amigo { font-family: "Fredoka", sans-serif; font-size: clamp(2rem, 6vw, 3rem); color: var(--terracota); margin: .2rem 0 1rem; }
+.bloco-texto { background: #fff; border: 1px solid var(--borda); border-radius: 16px; padding: 1rem 1.2rem; text-align: left; white-space: pre-wrap; margin-bottom: .8rem; }
+.bloco-texto small { display: block; color: var(--tinta-suave); font-weight: 800; text-transform: uppercase; font-size: .75rem; letter-spacing: .05em; margin-bottom: .3rem; white-space: normal; }
+
+.aviso { background: var(--salvia-clara); border-radius: 16px; padding: .9rem 1.1rem; color: #4f5c41; font-weight: 600; margin-bottom: 1rem; }
+.aviso.quente { background: var(--pessego); color: var(--terracota-escuro); }
+.link-caixa { display: flex; gap: .5rem; align-items: center; background: #fff; border: 1.5px dashed var(--borda); border-radius: 14px; padding: .5rem .5rem .5rem 1rem; margin: .4rem 0 .8rem; }
+.link-caixa code { flex: 1; font-size: .85rem; word-break: break-all; color: var(--tinta-suave); }
+
+.brilho { position: absolute; color: #d7a98a; pointer-events: none; font-size: 1.1rem; }
+
+.carregando { text-align: center; padding: 4rem 1rem; color: var(--tinta-suave); font-weight: 700; }
+.carregando::before { content: "✦"; display: block; font-size: 2rem; color: var(--terracota); animation: gira 1.4s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+#toast {
+  position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 150%);
+  background: var(--tinta); color: #fff; padding: .8rem 1.3rem; border-radius: 999px;
+  font-weight: 700; box-shadow: var(--sombra); transition: transform .3s ease; z-index: 50; max-width: 90vw; text-align: center;
+}
+#toast.mostrar { transform: translate(-50%, 0); }
+#toast.erro { background: #a8442e; }
+
+.evento-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; background: #fff; border: 1px solid var(--borda); border-radius: 18px; margin-bottom: .7rem; text-decoration: none; color: var(--tinta); transition: transform .15s, box-shadow .15s; }
+.evento-item:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.evento-item b { font-family: "Fredoka", sans-serif; font-size: 1.1rem; }
+.evento-item small { color: var(--tinta-suave); display: block; }
+
+.passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.passo { background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 1.1rem; }
+.passo .num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--salvia-clara); color: #5d6b4d; font-weight: 800; margin-bottom: .4rem; }
+.passo p { color: var(--tinta-suave); margin: 0; font-size: .95rem; }
+
+.oculto { display: none !important; }
+
+/* ---------- toques "padaria fofa" ---------- */
+:root { --caramelo: #e4a24e; --caramelo-claro: #f8dfb6; --chocolate: #6b3f22; }
+h1, h2, .logo { color: var(--chocolate); }
+.logo em { font-style: normal; color: var(--caramelo); }
+.etiqueta {
+  display: inline-block; background: var(--caramelo); color: #fff8ee;
+  font: 700 .9rem "Fredoka", sans-serif; letter-spacing: .02em;
+  padding: .3rem 1.1rem; border-radius: 10px; margin-bottom: .9rem;
+  box-shadow: 0 3px 0 #c9853a;
+}
+.divisoria { display: flex; align-items: center; gap: .7rem; color: var(--caramelo); margin: 1.2rem 0; font-size: 1.1rem; }
+.divisoria::before, .divisoria::after { content: ""; flex: 1; border-top: 2.5px dotted var(--caramelo-claro); }
+.mascote { width: 110px; height: auto; }
+.mascote-canto { position: absolute; right: 14px; bottom: -6px; width: 70px; opacity: .95; pointer-events: none; }
+.slogan { font-family: "Fredoka", sans-serif; color: var(--caramelo); font-weight: 600; font-size: 1.05rem; }
+.info .emoji { width: 38px; height: 38px; display: grid; place-items: center; background: var(--caramelo-claro); border-radius: 12px; }
+#toast { opacity: 0; visibility: hidden; transition: transform .3s ease, opacity .3s ease, visibility .3s; }
+#toast.mostrar { opacity: 1; visibility: visible; }
+@media (max-width: 560px) {
+  .link-nav { display: none; }
+  .logo { font-size: 1.25rem; }
+  .btn-pequeno { white-space: nowrap; }
+}
