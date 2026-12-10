@@ -48,7 +48,7 @@ function avatar(nome) {
 }
 
 async function copiar(texto) {
-  try { await navigator.clipboard.writeText(texto); toast("Link copiado ✦"); }
+  try { await navigator.clipboard.writeText(texto); toast("Copiado ✦"); }
   catch { prompt("Copie o link:", texto); }
 }
 
@@ -308,6 +308,8 @@ async function paginaAdmin(token) {
   const recem = sessionStorage.getItem("amigo-oculto:recem-criado");
   sessionStorage.removeItem("amigo-oculto:recem-criado");
   const linkAdmin = `${BASE}#/admin/${token}`;
+  const novo = ps.find((p) => p.id === sessionStorage.getItem("amigo-oculto:enviar"));
+  sessionStorage.removeItem("amigo-oculto:enviar");
 
   app.innerHTML = `
     <section class="card">
@@ -344,7 +346,19 @@ async function paginaAdmin(token) {
         <div class="campo"><label for="c-email">Email</label><input id="c-email" type="email" required placeholder="ana@email.com"></div>
         <div class="campo"><label for="c-nome">Nome <span class="dica">(opcional)</span></label><input id="c-nome" maxlength="120" placeholder="Ana"></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
-      </form>`}
+      </form>
+      <p class="dica" style="margin:0">Adicionar só coloca a pessoa na lista. O convite sai quando você clica em <b>Gmail</b>, <b>Email</b> ou <b>WhatsApp</b> ao lado do nome.</p>`}
+      ${novo ? `
+      <div class="enviar-convite">
+        <h3>✉️ Agora envie o convite para ${esc(novo.nome || novo.email)}</h3>
+        <p class="dica">Escolha por onde mandar. A mensagem e o link pessoal já vão escritos, é só apertar "Enviar".</p>
+        <div class="acoes" style="margin-top:.6rem">
+          <button class="btn" data-gmail="${novo.id}">Enviar pelo Gmail</button>
+          <button class="btn btn-claro" data-email="${novo.id}">Outro app de email</button>
+          <button class="btn btn-salvia" data-whats="${novo.id}">WhatsApp</button>
+          <button class="btn btn-claro" data-convite="${novo.id}">Copiar mensagem</button>
+        </div>
+      </div>` : ""}
       <div class="divisoria">✦</div>
       ${ps.length ? `<ul class="lista">${ps.map((p) => `
         <li class="pessoa">
@@ -355,13 +369,14 @@ async function paginaAdmin(token) {
           </div>
           <span class="pilula ${p.preenchido ? "ok" : "pendente"}">${p.preenchido ? "✓ preencheu" : "aguardando"}</span>
           <div class="pessoa-acoes">
-            <button class="btn-texto" data-email="${p.id}" title="Abrir email com o convite">✉️ Email</button>
+            <button class="btn-texto" data-gmail="${p.id}" title="Abrir o Gmail com o convite pronto">✉️ Gmail</button>
+            <button class="btn-texto" data-email="${p.id}" title="Abrir seu aplicativo de email com o convite pronto">📨 Email</button>
             <button class="btn-texto" data-whats="${p.id}" title="Enviar pelo WhatsApp">💬 WhatsApp</button>
             <button class="btn-texto" data-link="${p.id}" title="Copiar link pessoal">🔗 Link</button>
             ${ev.sorteado_em || p.e_host ? "" : `<button class="btn-texto" data-remover="${p.id}" title="Remover">✕</button>`}
           </div>
         </li>`).join("")}</ul>` : `<div class="vazio">${URSO}<p>Ninguém convidado ainda.</p></div>`}
-      ${ps.length > 1 ? `<p class="dica" style="margin-top:1rem">Dica: "✉️ Email" abre seu aplicativo de email com o convite e o link pessoal já escritos — é só enviar.</p>` : ""}
+      ${ps.length ? `<p class="dica" style="margin-top:1rem">"Gmail" abre o Gmail no navegador e "Email" abre o aplicativo de email do computador ou celular, os dois com o convite pronto. Se nada abrir ao clicar em "Email", use o Gmail ou "Link".</p>` : ""}
     </section>
 
     <section class="card ${abaAdmin === "exclusoes" ? "" : "oculto"}" data-painel="exclusoes">
@@ -372,7 +387,19 @@ async function paginaAdmin(token) {
         <div class="campo"><label for="x-a">Pessoa</label><select id="x-a">${ps.map((p) => `<option value="${p.id}">${esc(p.nome || p.email)}</option>`).join("")}</select></div>
         <div class="campo"><label for="x-b">não pode tirar</label><select id="x-b">${ps.map((p, i) => `<option value="${p.id}" ${i === 1 ? "selected" : ""}>${esc(p.nome || p.email)}</option>`).join("")}</select></div>
         <div class="campo"><button class="btn" type="submit" style="width:100%">+ Adicionar</button></div>
-      </form>`}
+      </form>
+      <p class="dica" style="margin:0">Adicionar só coloca a pessoa na lista. O convite sai quando você clica em <b>Gmail</b>, <b>Email</b> ou <b>WhatsApp</b> ao lado do nome.</p>`}
+      ${novo ? `
+      <div class="enviar-convite">
+        <h3>✉️ Agora envie o convite para ${esc(novo.nome || novo.email)}</h3>
+        <p class="dica">Escolha por onde mandar. A mensagem e o link pessoal já vão escritos, é só apertar "Enviar".</p>
+        <div class="acoes" style="margin-top:.6rem">
+          <button class="btn" data-gmail="${novo.id}">Enviar pelo Gmail</button>
+          <button class="btn btn-claro" data-email="${novo.id}">Outro app de email</button>
+          <button class="btn btn-salvia" data-whats="${novo.id}">WhatsApp</button>
+          <button class="btn btn-claro" data-convite="${novo.id}">Copiar mensagem</button>
+        </div>
+      </div>` : ""}
       <div class="divisoria">✦</div>
       ${d.exclusoes.length ? d.exclusoes.map((x) => `
         <div class="exclusao"><div><span>${esc(nomeDe(x.a))}</span><span class="seta">⇄</span><span>${esc(nomeDe(x.b))}</span></div>
@@ -417,8 +444,9 @@ async function paginaAdmin(token) {
   $("#form-convidar")?.addEventListener("submit", (e) => {
     e.preventDefault();
     acao(e.submitter, async () => {
-      await rpc("amigo_adicionar_participante", { p_admin_token: token, p_email: $("#c-email").value, p_nome: $("#c-nome").value });
-      toast("Convidado adicionado ✦ agora envie o convite");
+      const r = await rpc("amigo_adicionar_participante", { p_admin_token: token, p_email: $("#c-email").value, p_nome: $("#c-nome").value });
+      sessionStorage.setItem("amigo-oculto:enviar", r.id);
+      toast("Adicionado ✦ agora envie o convite");
       recarregar();
     });
   });
@@ -426,6 +454,12 @@ async function paginaAdmin(token) {
     const p = pessoa(b.dataset.email), m = mensagemConvite(ev, p);
     location.href = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo)}`;
   }));
+  $$("[data-gmail]").forEach((b) => b.addEventListener("click", () => {
+    const p = pessoa(b.dataset.gmail), m = mensagemConvite(ev, p);
+    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(p.email)}&su=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo)}`;
+    window.open(url, "_blank", "noopener");
+  }));
+  $$("[data-convite]").forEach((b) => b.addEventListener("click", () => copiar(mensagemConvite(ev, pessoa(b.dataset.convite)).corpo)));
   $$("[data-whats]").forEach((b) => b.addEventListener("click", () => {
     const m = mensagemConvite(ev, pessoa(b.dataset.whats));
     window.open(`https://wa.me/?text=${encodeURIComponent(m.corpo)}`, "_blank", "noopener");

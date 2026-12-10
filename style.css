@@ -247,3 +247,6 @@ h1, h2, .logo { color: var(--chocolate); }
 .btn-gigante { font-size: 1.45rem; padding: 1.1rem 2.6rem; width: 100%; max-width: 440px; box-shadow: 0 6px 0 var(--terracota-escuro); }
 .btn-gigante:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--terracota-escuro); }
 .sortear-grande .dica { margin-top: .7rem; }
+
+.enviar-convite { margin-top: 1.2rem; padding: 1.2rem 1.3rem; border-radius: 18px; background: var(--caramelo-claro); border: 1.5px dashed var(--caramelo); animation: aparece .4s ease-out; }
+.enviar-convite h3 { color: var(--chocolate); }
